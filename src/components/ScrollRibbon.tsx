@@ -41,8 +41,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
  * globals.css). How far through the track you are becomes --roll on .scroll (0 sealed, 1 open),
  * eased so it follows the page smoothly: the two rollers part from the middle, the top one
  * rising and the bottom one dropping, forwards and backwards, and each line of the writing comes
- * up (--in on it, 0–1) as they uncover it; as it finishes opening, a "scroll down" button fades
- * in below it (.hs-more). The seal lifts off as you begin, and settles back if
+ * up (--in on it, 0–1) as they uncover it; as it finishes opening, the "scroll down" button
+ * (ScrollMore, .hs-more) fades in at the right. The seal lifts off as you begin, and settles back if
  * you scroll up to the closed scroll. Tapping the seal glides the page slowly to where the scroll
  * is fully open, and tapping "scroll down" glides it on to the next section (any touch, wheel or
  * key stops a glide).
@@ -52,7 +52,6 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export default function ScrollRibbon() {
   const [untied, setUntied] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
-  const moreButton = useRef<HTMLButtonElement>(null);
   /** stops a glide begun by a tap, if one is running */
   const stopGlide = useRef<(() => void) | null>(null);
 
@@ -61,10 +60,10 @@ export default function ScrollRibbon() {
     const track = scroll?.closest<HTMLElement>(".hero-scroll");
     if (!scroll || !track) return;
     if (prefersReducedMotion()) return; // shown open by the CSS, the seal hidden
-    // the hint under the closed scroll, faded out as it opens, and the button under the open
-    // scroll, faded in as it finishes opening (and only there to tap or tab to while it shows)
+    // the hint under the closed scroll, faded out as it opens, and the "scroll down" button,
+    // faded in as it finishes opening (and only there to tap or tab to while it shows)
     const words = track.querySelector<HTMLElement>(".hs-words");
-    const more = moreButton.current;
+    const more = track.querySelector<HTMLElement>(".hs-more"); // (ScrollMore, beside the painting)
     // the lines of the writing, and the painting row of each one's middle
     const lines = Array.from(scroll.querySelectorAll<HTMLElement>(".scroll-text .st"));
     let mids: number[] = [];
@@ -152,47 +151,7 @@ export default function ScrollRibbon() {
     const track = button.current?.closest<HTMLElement>(".hero-scroll");
     if (!track) return;
     const run = track.offsetHeight - window.innerHeight;
-    glide(window.scrollY + track.getBoundingClientRect().top + run * OPEN_AT, GLIDE_MS);
-  }
-
-  /** A tap on "scroll down": glide the page on to the top of the next section after the scroll's */
-  function next() {
-    const track = button.current?.closest<HTMLElement>(".hero-scroll");
-    if (!track) return;
-    let el = track.nextElementSibling;
-    while (el && el.tagName !== "SECTION") el = el.nextElementSibling;
-    const box = (el ?? track).getBoundingClientRect();
-    const to = window.scrollY + (el ? box.top : box.bottom); // (no section after it: its end)
-    if (prefersReducedMotion()) window.scrollTo({ top: to, behavior: "instant" });
-    else glide(to, NEXT_MS);
-  }
-
-  /** Glides the page to `to` (px down it) over `ms`, easing in and out; the reader takes over at
-   *  any touch, wheel or key */
-  function glide(to: number, ms: number) {
-    stopGlide.current?.();
-    const from = window.scrollY;
-    const start = performance.now();
-    let id = 0;
-    const done = new AbortController();
-    const stop = () => {
-      cancelAnimationFrame(id);
-      done.abort();
-      stopGlide.current = null;
-    };
-    const step = (time: number) => {
-      const k = Math.min(1, (time - start) / ms);
-      const e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; // ease in and out
-      // (instant: each step is the glide; the page's smooth scrolling would fight it)
-      window.scrollTo({ top: from + (to - from) * e, behavior: "instant" });
-      if (k < 1) id = requestAnimationFrame(step);
-      else stop();
-    };
-    // the reader takes over: any touch, wheel or key stops it
-    for (const type of ["touchstart", "wheel", "keydown", "pointerdown"])
-      window.addEventListener(type, stop, { passive: true, signal: done.signal });
-    stopGlide.current = stop;
-    id = requestAnimationFrame(step);
+    glide(window.scrollY + track.getBoundingClientRect().top + run * OPEN_AT, GLIDE_MS, stopGlide);
   }
 
   return (
@@ -210,12 +169,65 @@ export default function ScrollRibbon() {
           <Image src="/scroll/hs-seal-hibiscus.webp" width={240} height={207} alt="" sizes="30vw" loading="eager" fetchPriority="high" />
         </span>
       </button>
-
-      {/* once it lies open, on the fence below it: on down to the next section */}
-      <button ref={moreButton} type="button" className="hs-more" onClick={next}>
-        Scroll down
-        <span aria-hidden="true" />
-      </button>
     </>
   );
+}
+
+/**
+ * The "scroll down" button: a round button on the right of the screen, just above the music
+ * button, its arrow bobbing. It sits outside the painting (in .hs-stage), so it lines up with the
+ * music button on any screen. ScrollRibbon fades it in as the scroll finishes opening (data-on);
+ * a tap glides the page on to the top of the next section.
+ */
+export function ScrollMore() {
+  const self = useRef<HTMLButtonElement>(null);
+  const stopGlide = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopGlide.current?.(), []);
+
+  function next() {
+    const track = self.current?.closest<HTMLElement>(".hero-scroll");
+    if (!track) return;
+    let el = track.nextElementSibling;
+    while (el && el.tagName !== "SECTION") el = el.nextElementSibling;
+    const box = (el ?? track).getBoundingClientRect();
+    const to = window.scrollY + (el ? box.top : box.bottom); // (no section after it: its end)
+    if (prefersReducedMotion()) window.scrollTo({ top: to, behavior: "instant" });
+    else glide(to, NEXT_MS, stopGlide);
+  }
+
+  return (
+    <button ref={self} type="button" className="hs-more" aria-label="Scroll down" onClick={next}>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 4.5v14M6.5 13l5.5 5.5 5.5-5.5" />
+      </svg>
+    </button>
+  );
+}
+
+/** Glides the page to `to` (px down it) over `ms`, easing in and out; the reader takes over at
+ *  any touch, wheel or key. `stopper` keeps the function that stops it, while it runs. */
+function glide(to: number, ms: number, stopper: { current: (() => void) | null }) {
+  stopper.current?.();
+  const from = window.scrollY;
+  const start = performance.now();
+  let id = 0;
+  const done = new AbortController();
+  const stop = () => {
+    cancelAnimationFrame(id);
+    done.abort();
+    stopper.current = null;
+  };
+  const step = (time: number) => {
+    const k = Math.min(1, (time - start) / ms);
+    const e = k < 0.5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2; // ease in and out
+    // (instant: each step is the glide; the page's smooth scrolling would fight it)
+    window.scrollTo({ top: from + (to - from) * e, behavior: "instant" });
+    if (k < 1) id = requestAnimationFrame(step);
+    else stop();
+  };
+  // the reader takes over: any touch, wheel or key stops it
+  for (const type of ["touchstart", "wheel", "keydown", "pointerdown"])
+    window.addEventListener(type, stop, { passive: true, signal: done.signal });
+  stopper.current = stop;
+  id = requestAnimationFrame(step);
 }

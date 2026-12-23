@@ -140,17 +140,18 @@
      Safari before 2025 broke a balanced line at nearly every word (WebKit bug 292563) */
   padding-inline: .15em; text-wrap: pretty;
 }
-/* the line under the function's name: Lora italic, on as many lines as it needs */
+/* the line under the function's name: Lora italic, in bold as all the wording is, on as many
+   lines as it needs */
 .pt-tagline {
-  font: italic 400 4.2em / 1.35 var(--font-lora), Georgia, serif;
+  font: italic 700 4.2em / 1.35 var(--font-lora), Georgia, serif;
   margin-top: .35em; text-wrap: balance;
 }
-/* the month, the time and the venue: Lora capitals */
+/* the month, the time and the venue: Lora capitals, in bold */
 .pt-caps {
-  font-family: var(--font-lora), Georgia, serif; font-size: 3.8em; font-weight: 500; line-height: 1.4;
+  font-family: var(--font-lora), Georgia, serif; font-size: 3.8em; font-weight: 700; line-height: 1.4;
   letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
 }
-.pt-box .pt-month { margin-top: .35em; font-weight: 700; } /* (the date in bold, the time and venue not) */
+.pt-box .pt-month { margin-top: .35em; }
 .pt-box .pt-title { margin-top: .5em; }
 .pt-box .pt-gap { margin-top: 1.5em; }        /* before the time, and before the venue */
 .pt-box .pt-time + .pt-time { margin-top: .15em; }

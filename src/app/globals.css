@@ -201,37 +201,42 @@ h1, h2, h3, p { margin: 0; font-weight: 400; }
 .hs-hint > span { width: 1px; height: calc(90 * var(--u)); background: linear-gradient(var(--gold-ink), transparent); animation: drip 2s ease-in-out infinite; transform-origin: top; }
 @media (prefers-reduced-motion: reduce) { .hs-words { display: none; } }
 
-/* ---- under the open scroll: an ivory pill button on the fence (rows 2075–2220, between the
-   bottom roller and the hedge), its arrow bobbing, that glides the page on to the next section
-   (ScrollRibbon). ScrollRibbon writes its opacity: nothing until the scroll is nearly open, then
-   it fades in; until then (no data-on) it is hidden, so it cannot be tapped or tabbed to ---- */
+/* ---- once the scroll lies open: a round button at the right of the screen, just above the music
+   button and dressed like it (ivory, in a ring of gold foil), a down arrow bobbing in it, that
+   glides the page on to the next section (ScrollMore in ScrollRibbon.tsx). It is in the stage,
+   not the painting, so it lines up with the music button on any screen: the music button is fixed
+   to the foot of what is visible, and 100lvh - 100dvh is the browser's bar while it shows, which
+   the stage (100lvh tall) runs on under. ScrollRibbon writes its opacity: nothing until the scroll
+   is nearly open, then it fades in; until then (no data-on) it is hidden, so it cannot be tapped
+   or tabbed to ---- */
 .hs-more {
-  position: absolute; z-index: 3; left: 50%; top: calc(2100 * var(--u)); translate: -50% 0;
-  display: flex; align-items: center; gap: calc(20 * var(--u)); margin: 0;
-  padding: calc(16 * var(--u)) calc(40 * var(--u)) calc(16 * var(--u)) calc(48 * var(--u));
-  border: calc(2.5 * var(--u)) solid var(--gold-ink); border-radius: 999px;
-  background: rgba(255, 247, 232, .94); /* --ivory, the fence just showing through */
-  box-shadow: 0 calc(6 * var(--u)) calc(18 * var(--u)) rgba(30, 45, 15, .3);
-  font: 600 calc(32 * var(--u)) / 1 var(--serif); letter-spacing: .28em; text-transform: uppercase; color: var(--gold-ink);
-  white-space: nowrap; opacity: 0; will-change: opacity;
+  position: absolute; z-index: 3; margin: 0; padding: 0;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.5rem); /* (without dvh) */
+  bottom: calc(100lvh - 100dvh + max(1rem, env(safe-area-inset-bottom)) + 3.5rem);
+  width: 2.75rem; height: 2.75rem; border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--wine);
+  border: 1.5px solid transparent;
+  background: radial-gradient(circle at 50% 35%, #fffdf7, #f8eedd) padding-box, var(--foil) border-box;
+  box-shadow: 0 0 0 3px rgba(255, 251, 243, .7), 0 6px 18px rgba(91, 21, 39, .18);
+  opacity: 0; will-change: opacity;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: scale .15s ease, background-color .2s ease;
+  transition: scale .15s ease;
 }
-/* (a bigger target than it looks, for a thumb) */
-.hs-more::before { content: ""; position: absolute; inset: calc(-24 * var(--u)) calc(-16 * var(--u)); }
 .hs-more:not([data-on]) { visibility: hidden; }
 .hs-more:focus-visible { outline: 2px solid var(--gold-ink); outline-offset: 3px; }
-.hs-more:active { scale: .96; }
-@media (hover: hover) { .hs-more:hover { background-color: #fffdf8; } }
-.hs-more > span {
-  width: calc(16 * var(--u)); height: calc(16 * var(--u)); margin-top: calc(-10 * var(--u));
-  border: solid var(--gold-ink); border-width: 0 calc(4 * var(--u)) calc(4 * var(--u)) 0;
-  rotate: 45deg; animation: more-bob 1.3s ease-in-out infinite alternate;
+.hs-more:active { scale: .94; }
+/* the arrow: a line and its head, drawn in wine, bobbing a little up and down */
+.hs-more svg {
+  width: 1.25rem; height: 1.25rem;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  animation: more-bob 1.1s ease-in-out infinite alternate;
 }
-@keyframes more-bob { from { translate: 0 0; } to { translate: 0 calc(9 * var(--u)); } }
+@keyframes more-bob { from { translate: 0 -3px; } to { translate: 0 3px; } }
 @media (prefers-reduced-motion: reduce) {
   .hs-more:not([data-on]) { opacity: 1; visibility: visible; } /* (the scroll is shown open) */
-  .hs-more > span { animation: none; }
+  .hs-more svg { animation: none; }
 }
 
 /* ---- the invitation written on the scroll ----
